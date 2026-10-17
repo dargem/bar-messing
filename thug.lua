@@ -1,8 +1,8 @@
 function gadget:GetInfo()
     return {
         name    = "Thugwalk Practice Bot",
-        desc    = "A simple practice bot that builds Thugs and Rezbots and marches them.",
-        author  = "TheFortex & Copilot",
+        desc    = "A simple practice bot that builds thugs and rezbots and marches them.",
+        author  = "dargem AKA XXMACGAMERXX AKA the best thugwalker like ever",
         date    = "2026",
         license = "GNU GPL, v2 or later",
         layer   = 0,
@@ -403,7 +403,6 @@ end
 
 -- Compare local combat strength of friendly vs enemy units in scanRadius around (x, y, z)
 local function GetForceComparison(x, y, z, scanRadius, myAllyTeam)
-    scanRadius = scanRadius or 850
     local nearbyUnits = spGetUnitsInSphere(x, y, z, scanRadius)
     local friendlyStrength = 0
     local enemyStrength = 0
@@ -415,16 +414,18 @@ local function GetForceComparison(x, y, z, scanRadius, myAllyTeam)
         local uDef = uDefID and UnitDefs[uDefID]
 
         if uDef then
-            local isCombatUnit = (uDef.maxWeaponRange and uDef.maxWeaponRange > 0) or uDef.isCommander or (uDefID == corRezDefID)
+            local isCombatUnit = (uDef.maxWeaponRange and uDef.maxWeaponRange > 0) or (uDef.canResurrect)
             if isCombatUnit then
                 local hp, maxHp = spGetUnitHealth(uID)
                 if hp and hp > 0 then
                     local healthRatio = math.max(0.2, hp / maxHp)
                     local metalCost = uDef.metalCost or 100
-                    if uDef.isCommander then
-                        metalCost = metalCost * 2.5
-                    end
                     local strength = metalCost * healthRatio
+                    if uDef.isCommander then
+                        -- Maybe finetune this later but commander is not really "scary"
+                        -- Its metal cost is bloated for what it does in straight combat vs thugs at least
+                        strength = strength * 0.25 
+                    end
 
                     if uAllyTeam == myAllyTeam then
                         friendlyStrength = friendlyStrength + strength
@@ -762,7 +763,7 @@ function gadget:GameFrame(frame)
                         end
                     else
                         -- 2. Healthy Thug: Evaluate force strength and enemy distance
-                        local friendlyStr, enemyStr = GetForceComparison(tx, ty, tz, 850, botAllyTeamID)
+                        local friendlyStr, enemyStr = GetForceComparison(tx, ty, tz, 550, botAllyTeamID)
                         local isOutnumbered = (enemyStr > 0) and (friendlyStr < enemyStr * 1.1)
 
                         local enemyUnit, ex, ez, dist = GetNearestEnemyThreat(thugID, 750)
